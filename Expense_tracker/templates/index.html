@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Expense Tracker — Personal Finance Dashboard</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}?v={{ v }}" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Accent Ribbon -->
+    <div class="top-accent-ribbon" aria-hidden="true"></div>
+
+    <!-- Top Navigation Bar -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" />
+              <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" />
+            </svg>
+          </div>
+          <div>
+            <div class="brand-title-row">
+              <h1 class="brand-title">Expense Tracker</h1>
+              <span class="live-badge"><span class="live-pulse"></span>Live Ledger</span>
+            </div>
+            <p class="brand-subtitle">Personal Finance, Spend Analytics &amp; Mail Reports</p>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <div class="currency-wrap" title="Display currency">
+            <label for="currencySelect" class="sr-only">Currency</label>
+            <select id="currencySelect" class="currency-select" aria-label="Display currency">
+              <option value="INR">₹ INR</option>
+              <option value="USD">$ USD</option>
+              <option value="EUR">€ EUR</option>
+              <option value="GBP">£ GBP</option>
+            </select>
+          </div>
+
+          <button type="button" id="openBudgetModalBtn" class="btn btn-secondary" title="Configure budget threshold & alert emails">
+            <span class="status-dot" id="budgetNavDot"></span>
+            <span id="budgetNavLabel">Budget Alert</span>
+          </button>
+
+          <button type="button" id="openMailModalBtn" class="btn btn-secondary" title="Email expense report or open mail draft">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect width="20" height="16" x="2" y="4" rx="2" />
+              <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+            </svg>
+            <span>Mail</span>
+          </button>
+
+          <button type="button" id="exportBtn" class="btn btn-secondary" title="Export filtered expenses as CSV">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
+            <span>Export CSV</span>
+          </button>
+
+          <button type="button" id="openAddModalBtn" class="btn btn-primary">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="12" y1="5" x2="12" y2="19" />
+              <line x1="5" y1="12" x2="19" y2="12" />
+            </svg>
+            <span>Add Expense</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="main-container">
+      <!-- Overview Greeting / Quick Info Strip -->
+      <section class="overview-bar" aria-label="Dashboard overview">
+        <div>
+          <h2 class="overview-heading">Financial Overview</h2>
+          <p class="overview-sub" id="overviewDateLabel">Real-time expense tracking &amp; budget insights</p>
+        </div>
+        <div class="overview-shortcuts">
+          <span class="shortcut-pill"><kbd>Ctrl</kbd> + <kbd>K</kbd> Search</span>
+        </div>
+      </section>
+
+      <!-- Budget Alert Strip -->
+      <section class="card budget-strip" id="budgetStrip" aria-label="Budget threshold status">
+        <div class="budget-strip-left">
+          <div class="budget-strip-title-row">
+            <span class="budget-pill" id="budgetStatusPill">Budget Alert Inactive</span>
+            <span class="budget-strip-text" id="budgetStripText">
+              Set a budget threshold to get notified by email when spending reaches your limit.
+            </span>
+          </div>
+          <div class="budget-progress-track hidden" id="budgetProgressTrack">
+            <div class="budget-progress-fill" id="budgetProgressFill" style="width: 0%"></div>
+          </div>
+        </div>
+        <div class="budget-strip-actions">
+          <button type="button" id="soundToggleBtn" class="btn btn-sm btn-secondary" title="Toggle budget limit sound alert" aria-pressed="true">
+            <svg class="sound-on-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+            </svg>
+            <svg class="sound-off-icon hidden" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+              <line x1="22" y1="9" x2="16" y2="15" />
+              <line x1="16" y1="9" x2="22" y2="15" />
+            </svg>
+            <span id="soundToggleLabel">Sound On</span>
+          </button>
+          <button type="button" id="quickSendAlertBtn" class="btn btn-sm btn-warning hidden">
+            Send Alert Mail
+          </button>
+          <button type="button" id="configureBudgetStripBtn" class="btn btn-sm btn-secondary">
+            Configure
+          </button>
+        </div>
+      </section>
+
+      <!-- KPI Summary Cards -->
+      <section class="kpi-grid" aria-label="Expense summary metrics">
+        <article class="card kpi-card kpi-accent-indigo">
+          <div class="kpi-head">
+            <span class="kpi-label">Total Spend</span>
+            <span class="kpi-badge kpi-badge-indigo" aria-hidden="true">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="1" x2="12" y2="23" />
+                <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+              </svg>
+            </span>
+          </div>
+          <div class="kpi-value tabular-nums" id="kpiTotal">₹0.00</div>
+          <p class="kpi-meta" id="kpiTotalMeta">Across all recorded entries</p>
+        </article>
+
+        <article class="card kpi-card kpi-accent-emerald">
+          <div class="kpi-head">
+            <span class="kpi-label">Transactions</span>
+            <span class="kpi-badge kpi-badge-emerald" aria-hidden="true">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z" />
+                <path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8" />
+              </svg>
+            </span>
+          </div>
+          <div class="kpi-value tabular-nums" id="kpiCount">0</div>
+          <p class="kpi-meta" id="kpiCountMeta">0 categories tracked</p>
+        </article>
+
+        <article class="card kpi-card kpi-accent-amber">
+          <div class="kpi-head">
+            <span class="kpi-label">Average Expense</span>
+            <span class="kpi-badge kpi-badge-amber" aria-hidden="true">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="20" x2="18" y2="10" />
+                <line x1="12" y1="20" x2="12" y2="4" />
+                <line x1="6" y1="20" x2="6" y2="14" />
+              </svg>
+            </span>
+          </div>
+          <div class="kpi-value tabular-nums" id="kpiAverage">₹0.00</div>
+          <p class="kpi-meta" id="kpiHighestMeta">Highest: —</p>
+        </article>
+
+        <article class="card kpi-card kpi-accent-rose">
+          <div class="kpi-head">
+            <span class="kpi-label">Top Category</span>
+            <span class="kpi-badge kpi-badge-rose" aria-hidden="true">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21.21 15.89A10 10 0 1 1 8 2.83" />
+                <path d="M22 12A10 10 0 0 0 12 2v10Z" />
+              </svg>
+            </span>
+          </div>
+          <div class="kpi-value kpi-value-text" id="kpiTopCategory">—</div>
+          <p class="kpi-meta" id="kpiTopCategoryMeta">No expenses yet</p>
+        </article>
+      </section>
+
+      <!-- Analytics Grid -->
+      <section class="analytics-grid" aria-label="Spending visualizations">
+        <article class="card panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Spending Trend</h2>
+              <p class="panel-subtitle">Daily expenditure distribution with daily average line</p>
+            </div>
+            <span class="panel-pill" id="trendRangeBadge">All dates</span>
+          </div>
+          <div class="trend-chart-wrap" id="trendChartContainer"></div>
+        </article>
+
+        <article class="card panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Category Breakdown</h2>
+              <p class="panel-subtitle">Click a category to filter ledger</p>
+            </div>
+          </div>
+          <div class="breakdown-body" id="categoryBreakdownContainer"></div>
+        </article>
+      </section>
+
+      <!-- Transactions Ledger -->
+      <section class="card panel ledger-panel" aria-label="Expense transactions">
+        <div class="ledger-header">
+          <div class="ledger-title-group">
+            <h2 class="panel-title">Transactions</h2>
+            <span class="panel-pill" id="tableCountPill">0 items</span>
+          </div>
+          <button type="button" id="clearFiltersBtn" class="btn-link hidden">
+            Reset filters
+          </button>
+        </div>
+
+        <!-- 1-Click Category Quick Filter Pills -->
+        <div class="quick-filter-pills" id="quickFilterPills" aria-label="Quick category filters"></div>
+
+        <div class="toolbar">
+          <div class="search-box">
+            <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+            <input
+              type="text"
+              id="searchInput"
+              class="input-control search-input"
+              placeholder="Search description, category, or ID..."
+              aria-label="Search expenses"
+            />
+            <button type="button" id="clearSearchBtn" class="search-clear hidden" aria-label="Clear search">&times;</button>
+          </div>
+
+          <div class="filter-controls">
+            <select id="categoryFilter" class="input-control" aria-label="Filter by category">
+              <option value="all">All Categories</option>
+            </select>
+
+            <div class="field-inline date-filter">
+              <label for="dateFromFilter" class="filter-date-label">From</label>
+              <input type="date" id="dateFromFilter" class="input-control" aria-label="From date" />
+            </div>
+
+            <div class="field-inline date-filter">
+              <label for="dateToFilter" class="filter-date-label">To</label>
+              <input type="date" id="dateToFilter" class="input-control" aria-label="To date" />
+            </div>
+
+            <select id="sortFilter" class="input-control" aria-label="Sort expenses">
+              <option value="date_desc">Newest First</option>
+              <option value="date_asc">Oldest First</option>
+              <option value="amount_desc">Highest Amount</option>
+              <option value="amount_asc">Lowest Amount</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-wrap" id="tableWrap">
+          <table class="expense-table">
+            <thead>
+              <tr>
+                <th class="col-id">ID</th>
+                <th class="col-date">Date</th>
+                <th class="col-category">Category</th>
+                <th class="col-description">Description</th>
+                <th class="col-amount text-right">Amount</th>
+                <th class="col-actions text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="expenseTableBody"></tbody>
+          </table>
+        </div>
+
+        <div id="emptyState" class="empty-state hidden">
+          <div class="empty-illustration" aria-hidden="true">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="5" width="20" height="14" rx="2" />
+              <line x1="2" y1="10" x2="22" y2="10" />
+            </svg>
+          </div>
+          <h3 id="emptyTitle" class="empty-title">No expenses recorded yet</h3>
+          <p id="emptyDesc" class="empty-desc">
+            Start tracking your spending by adding your first expense, or load sample entries to explore the analytics.
+          </p>
+          <div class="empty-actions">
+            <button type="button" id="emptyAddBtn" class="btn btn-primary">Add First Expense</button>
+            <button type="button" id="seedDemoBtn" class="btn btn-secondary">Load Sample Data</button>
+            <button type="button" id="emptyResetBtn" class="btn btn-secondary hidden">Clear Active Filters</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Add / Edit Expense Modal -->
+  <div id="expenseModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="card modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="modalTitle" class="modal-title">Add Expense</h2>
+          <p id="modalSubtitle" class="modal-subtitle">Enter expense details below</p>
+        </div>
+        <button type="button" id="closeModalBtn" class="btn-icon-plain" aria-label="Close modal">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="expenseForm" novalidate>
+        <input type="hidden" id="expenseIdInput" />
+
+        <div class="form-group">
+          <label class="form-label" for="categoryInput">Category <span class="req">*</span></label>
+          <div class="category-chips" id="categoryChips">
+            <button type="button" class="chip" data-category="Food & Dining">Food &amp; Dining</button>
+            <button type="button" class="chip" data-category="Transport">Transport</button>
+            <button type="button" class="chip" data-category="Bills & Utilities">Bills &amp; Utilities</button>
+            <button type="button" class="chip" data-category="Shopping">Shopping</button>
+            <button type="button" class="chip" data-category="Entertainment">Entertainment</button>
+            <button type="button" class="chip" data-category="Health">Health</button>
+            <button type="button" class="chip" data-category="Education">Education</button>
+            <button type="button" class="chip" data-category="Other">Other</button>
+          </div>
+          <input type="text" id="categoryInput" class="input-control" placeholder="e.g. Food & Dining" maxlength="40" required />
+          <p class="field-error" id="categoryError"></p>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="amountInput">Amount <span class="req">*</span></label>
+            <div class="amount-input-wrap">
+              <span class="amount-prefix" id="modalCurrencySymbol">₹</span>
+              <input type="number" id="amountInput" class="input-control amount-input tabular-nums" placeholder="0.00" step="0.01" min="0.01" required />
+            </div>
+            <p class="field-error" id="amountError"></p>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="dateInput">Date <span class="req">*</span></label>
+            <input type="date" id="dateInput" class="input-control" required />
+            <p class="field-error" id="dateError"></p>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <div class="label-row">
+            <label class="form-label" for="descriptionInput">Description <span class="req">*</span></label>
+            <span class="char-counter" id="descCounter">0/160</span>
+          </div>
+          <input type="text" id="descriptionInput" class="input-control" placeholder="What was this expense for?" maxlength="160" required />
+          <p class="field-error" id="descriptionError"></p>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" id="cancelModalBtn" class="btn btn-secondary">Cancel</button>
+          <button type="submit" id="saveExpenseBtn" class="btn btn-primary">Save Expense</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Mail Expense Report Modal -->
+  <div id="mailModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="mailModalTitle">
+    <div class="card modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="mailModalTitle" class="modal-title">Mail Expense Report</h2>
+          <p id="mailModalSubtitle" class="modal-subtitle">Send via SMTP, open in your default Mail app, or copy the formatted report</p>
+        </div>
+        <button type="button" id="closeMailModalBtn" class="btn-icon-plain" aria-label="Close modal">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="mailForm" novalidate>
+        <div class="form-group">
+          <label class="form-label" for="mailRecipientInput">Recipient Email</label>
+          <input type="email" id="mailRecipientInput" class="input-control" placeholder="recipient@example.com" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="mailSubjectInput">Subject</label>
+          <input type="text" id="mailSubjectInput" class="input-control" placeholder="Expense Summary Report" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="mailBodyInput">Report Content</label>
+          <textarea id="mailBodyInput" class="input-control mail-textarea" rows="8"></textarea>
+        </div>
+
+        <p class="field-error" id="mailFormError"></p>
+
+        <div class="modal-footer modal-footer-split">
+          <div class="modal-footer-left">
+            <button type="button" id="copyMailBodyBtn" class="btn btn-secondary">Copy Text</button>
+            <button type="button" id="openMailClientBtn" class="btn btn-secondary">Open Mail App</button>
+          </div>
+          <button type="submit" id="sendSmtpMailBtn" class="btn btn-primary">Send Email</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Budget & Email Alert Settings Modal -->
+  <div id="budgetModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="budgetModalTitle">
+    <div class="card modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="budgetModalTitle" class="modal-title">Budget &amp; Email Alerts</h2>
+          <p class="modal-subtitle">Set a spending limit and configure email alerts</p>
+        </div>
+        <button type="button" id="closeBudgetModalBtn" class="btn-icon-plain" aria-label="Close modal">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="budgetForm" novalidate>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="budgetLimitInput">Budget Limit (<span id="budgetCurrencySym">₹</span>)</label>
+            <input type="number" id="budgetLimitInput" class="input-control tabular-nums" placeholder="e.g. 10000" min="0" step="0.01" />
+            <p class="field-hint">Set 0 to disable budget alerts</p>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="alertThresholdInput">Alert Threshold (%)</label>
+            <input type="number" id="alertThresholdInput" class="input-control tabular-nums" value="80" min="1" max="200" />
+            <p class="field-hint">Warn at e.g. 80% or 100%</p>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="recipientEmailInput">Alert Recipient Email</label>
+          <input type="email" id="recipientEmailInput" class="input-control" placeholder="you@example.com" />
+        </div>
+
+        <label class="checkbox-row">
+          <input type="checkbox" id="autoEmailCheckbox" checked />
+          <span>Automatically send alert email when spending crosses threshold (requires SMTP)</span>
+        </label>
+
+        <label class="checkbox-row">
+          <input type="checkbox" id="soundAlertCheckbox" checked />
+          <span>Play alert sound when budget limit is completed (100%+)</span>
+        </label>
+
+        <details class="smtp-details">
+          <summary class="smtp-summary">
+            <span>SMTP Email Server Settings</span>
+            <span class="smtp-badge" id="smtpStatusBadge">Not configured</span>
+          </summary>
+          <div class="smtp-fields">
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label" for="smtpHostInput">SMTP Host</label>
+                <input type="text" id="smtpHostInput" class="input-control" placeholder="smtp.gmail.com" />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="smtpPortInput">SMTP Port</label>
+                <input type="number" id="smtpPortInput" class="input-control tabular-nums" placeholder="587" />
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label" for="smtpUserInput">SMTP Email / User</label>
+                <input type="email" id="smtpUserInput" class="input-control" placeholder="sender@gmail.com" />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="smtpPassInput">App Password</label>
+                <input type="password" id="smtpPassInput" class="input-control" placeholder="16-char Gmail App Password" />
+                <p class="field-hint">Gmail needs a 16-char App Password (not your regular login password)</p>
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <p class="field-error" id="budgetFormError"></p>
+
+        <div class="modal-footer modal-footer-split">
+          <div class="modal-footer-left">
+            <button type="button" id="testSoundBtn" class="btn btn-secondary">Test Sound</button>
+            <button type="button" id="sendTestAlertBtn" class="btn btn-secondary">Send Alert Now</button>
+          </div>
+          <div class="modal-footer-right">
+            <button type="button" id="cancelBudgetBtn" class="btn btn-secondary">Cancel</button>
+            <button type="submit" id="saveBudgetBtn" class="btn btn-primary">Save Settings</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Delete Confirmation Modal -->
+  <div id="deleteModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
+    <div class="card modal-card modal-card-sm">
+      <div class="modal-header">
+        <div class="delete-title-wrap">
+          <span class="delete-icon-badge" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6" />
+              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+            </svg>
+          </span>
+          <div>
+            <h2 id="deleteModalTitle" class="modal-title">Delete Expense</h2>
+            <p class="modal-subtitle">This action cannot be undone.</p>
+          </div>
+        </div>
+        <button type="button" id="closeDeleteModalBtn" class="btn-icon-plain" aria-label="Close modal">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="delete-preview" id="deletePreview"></div>
+
+      <div class="modal-footer">
+        <button type="button" id="cancelDeleteBtn" class="btn btn-secondary">Keep Expense</button>
+        <button type="button" id="confirmDeleteBtn" class="btn btn-danger">Delete Expense</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container & Chart Tooltip -->
+  <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+  <div id="chartTooltip" class="chart-tooltip hidden" role="status"></div>
+
+  <script src="{{ url_for('static', filename='app.js') }}?v={{ v }}"></script>
+</body>
+</html>

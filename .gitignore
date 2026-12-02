@@ -1,0 +1,11 @@
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Local user config & secrets (SMTP credentials, personal email, budget limits)
+Expense_tracker/budget_config.json
+.env
+
+# Virtual environments
+.venv/
+venv/
